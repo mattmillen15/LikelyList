@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
 LikelyList - Statistically Likely Username List Generator
-Converts statistically likely username lists to email/NTLM/username format
 """
 
 import sys
@@ -13,34 +12,70 @@ import urllib.error
 WORDLISTS = {
     '1': {
         'name': 'first.last (john.smith)',
-        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/john.smith.txt'
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/john.smith.txt',
+        'transform': None
     },
     '2': {
         'name': 'flast (jsmith)',
-        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/jsmith.txt'
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/jsmith.txt',
+        'transform': None
     },
     '3': {
         'name': 'flast2 (jsmith2)',
-        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/jsmith2.txt'
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/jsmith2.txt',
+        'transform': None
     },
     '4': {
         'name': 'lastf (smithj)',
-        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/smithj.txt'
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/smithj.txt',
+        'transform': None
     },
     '5': {
+        'name': 'first_last (john_smith)',
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/john.smith.txt',
+        'transform': 'underscore'
+    },
+    '6': {
+        'name': 'last_first (smith_john)',
+        'url': 'https://raw.githubusercontent.com/insidetrust/statistically-likely-usernames/master/john.smith.txt',
+        'transform': 'reverse_underscore'
+    },
+    '7': {
         'name': 'Custom URL',
-        'url': None
+        'url': None,
+        'transform': None
     }
 }
 
 
-def fetch_wordlist(url):
+def fetch_wordlist(url, transform=None):
     """Fetch wordlist from URL and return as list of lines."""
     print(f"[*] Fetching wordlist from: {url}")
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
             content = response.read().decode('utf-8')
             lines = [line.strip() for line in content.split('\n') if line.strip()]
+            
+            # Apply transformation if specified
+            if transform == 'underscore':
+                # Replace periods with underscores
+                lines = [line.replace('.', '_') for line in lines]
+                print(f"[*] Applied transformation: periods replaced with underscores")
+            elif transform == 'reverse_underscore':
+                # Reverse first.last to last.first, then replace with underscores
+                transformed = []
+                for line in lines:
+                    if '.' in line:
+                        parts = line.split('.')
+                        if len(parts) == 2:
+                            transformed.append(f"{parts[1]}_{parts[0]}")
+                        else:
+                            transformed.append(line.replace('.', '_'))
+                    else:
+                        transformed.append(line)
+                lines = transformed
+                print(f"[*] Applied transformation: reversed and replaced with underscores")
+            
             return lines
     except urllib.error.URLError as e:
         print(f"[!] Error fetching URL: {e}")
@@ -49,18 +84,16 @@ def fetch_wordlist(url):
         print(f"[!] Error: {e}")
         return None
 
-
-def main():
-    print()
-    print(r"""
-    ╦  ┬┬┌─┌─┐┬ ┬ ┬  ┬┌─┐┌┬┐
-    ║  ││├┴┐├┤ │ └┬┘  │  │└─┐│ │
-    ╩═╝┴┴┴ ┴└─┘┴─┘┴  ┴─┘┴└─┘ ┴
-    """)
-    print("    Statistically Likely Username List Generator")
-    print("    For Security Testing & Penetration Testing")
-    print("=" * 60)
-    print()
+def main():                                                                                                                                                                       
+    print()                                                                                                                                                                       
+    print(r"""                                                                                                                                                                    
+    ▗▖   ▗▄▄▄▖▗▖ ▗▖▗▄▄▄▖▗▖ ▗▖  ▗▖    ▗▖   ▗▄▄▄▖ ▗▄▄▖▗▄▄▄▖                                                                                                                         
+    ▐▌     █  ▐▌▗▞▘▐▌   ▐▌  ▝▚▞▘     ▐▌     █  ▐▌     █                                                                                                                           
+    ▐▌     █  ▐▛▚▖ ▐▛▀▀▘▐▌   ▐▌      ▐▌     █   ▝▀▚▖  █                                                                                                                           
+    ▐▙▄▄▖▗▄█▄▖▐▌ ▐▌▐▙▄▄▖▐▙▄▄▖▐▌      ▐▙▄▄▖▗▄█▄▖▗▄▄▞▘  █                                                                                                                           
+    """)                                                                                                                                                                          
+    print("        Statistically Likely Username List Generator")                                                                                                                 
+    print("=" * 60)                                                        
     
     # Display format options
     print("=" * 60)
@@ -70,25 +103,28 @@ def main():
         print(f"  {key}. {info['name']}")
     print("=" * 60)
     
-    format_choice = input("[?] Select wordlist (1-5): ").strip()
+    format_choice = input("[?] Select wordlist (1-7): ").strip()
     print()
     
     # Determine URL based on choice
     if format_choice in WORDLISTS:
-        if format_choice == '5':
+        if format_choice == '7':
             custom_url = input("[?] Enter custom wordlist URL: ").strip()
             if not custom_url:
                 print("[!] URL is required!")
                 sys.exit(1)
             url = custom_url
+            transform = None
         else:
             url = WORDLISTS[format_choice]['url']
+            transform = WORDLISTS[format_choice]['transform']
     else:
         print("[!] Invalid choice. Using first.last format.")
         url = WORDLISTS['1']['url']
+        transform = WORDLISTS['1']['transform']
     
     # Fetch usernames
-    usernames = fetch_wordlist(url)
+    usernames = fetch_wordlist(url, transform)
     if usernames is None:
         sys.exit(1)
     
